@@ -41,7 +41,7 @@ struct BubbleEffect: View {
 
     private func bubbleOffset(for index: Int) -> CGPoint {
         let angle = Double(index) * (2 * .pi / Double(bubbleCount)) + Double.random(in: -0.3...0.3)
-        let radius = CGFloat.random(in: 5...20)
+        let radius = Double.random(in: 5...20)
         return CGPoint(x: cos(angle) * radius, y: sin(angle) * radius)
     }
 }
