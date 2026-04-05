@@ -7,6 +7,7 @@ final class SoundPlayer {
     private var loopNode: AVAudioSourceNode?
     private var loopMixer: AVAudioMixerNode?
 
+    // Legacy single-loop state (Bubble/Pulse backward compat)
     private var loopPhase: Float = 0
     private var loopFrequency: Float = 440
     private var loopWaveform: SoundWaveform = .sine
@@ -14,7 +15,10 @@ final class SoundPlayer {
     private var targetLoopVolume: Float = 0
     private var isLooping: Bool = false
 
-    private let sampleRate: Float = 44100
+    // Multi-loop state (Voice-based, for Water layered playback)
+    private var loopVoices: [LoopID: (voice: Voice, node: AVAudioSourceNode)] = [:]
+
+    let sampleRate: Float = 44100
     private let volumeRampSpeed: Float = 0.005
 
     private var activeSoundCount: Int = 0
@@ -177,6 +181,7 @@ final class SoundPlayer {
 
     func stopAll() {
         stopLoop(fadeOut: false)
+        stopAllLoopVoices(fadeOutSeconds: 0)
     }
 
     func shutdown() {
@@ -185,6 +190,8 @@ final class SoundPlayer {
         engine = nil
         loopMixer = nil
     }
+
+    // MARK: - Legacy waveform generator (Bubble/Pulse)
 
     static func generateSample(phase: Float, waveform: SoundWaveform) -> Float {
         let twoPi = Float.pi * 2
@@ -201,6 +208,146 @@ final class SoundPlayer {
         case .sineWithNoise:
             let noise = Float.random(in: -0.15...0.15)
             return sin(p) * 0.85 + noise
+        }
+    }
+
+    // MARK: - Voice-based one-shot (Water tap layers)
+
+    /// Play a single one-shot voice from a SoundVariation.
+    /// The voice auto-detaches when its envelope finishes.
+    func playVariationOneShot(
+        variation: SoundVariation,
+        humanized: HumanizedParams = .identity,
+        categoryGain: Float = 1.0
+    ) {
+        guard let engine = engine, engine.isRunning else { return }
+        guard activeSoundCount < maxSounds else { return }
+
+        let voice = Voice(
+            variation: variation,
+            humanized: humanized,
+            categoryGainMultiplier: categoryGain,
+            sampleRate: sampleRate,
+            initialGain: 1.0,
+            targetGain: 1.0,
+            globalLowpassCutoffHz: AppConstants.Audio.Water.globalLowpassCutoffHz,
+            rampInSeconds: 0
+        )
+
+        activeSoundCount += 1
+
+        let format = AVAudioFormat(standardFormatWithSampleRate: Double(sampleRate), channels: 1)!
+        let sourceNode = AVAudioSourceNode { _, _, frameCount, bufferList -> OSStatus in
+            let ablPointer = UnsafeMutableAudioBufferListPointer(bufferList)
+            let buf = ablPointer[0]
+            let frames = Int(frameCount)
+            guard let data = buf.mData?.assumingMemoryBound(to: Float.self) else { return noErr }
+            voice.render(into: data, frames: frames)
+            return noErr
+        }
+
+        engine.attach(sourceNode)
+        engine.connect(sourceNode, to: engine.mainMixerNode, format: format)
+
+        // Schedule cleanup based on nominal duration + delay + safety margin
+        let cleanupDelay = Double(variation.nominalDuration + humanized.startOffsetSeconds) + 0.1
+        DispatchQueue.main.asyncAfter(deadline: .now() + cleanupDelay) { [weak self, weak engine] in
+            guard let engine = engine else { return }
+            engine.detach(sourceNode)
+            self?.activeSoundCount -= 1
+        }
+    }
+
+    // MARK: - Voice-based multi-loop (Water swipe/hold layers)
+
+    /// Start a loop voice identified by `id`. If a voice with the same ID is already
+    /// running, it will be stopped immediately before starting the new one.
+    func startLoopVoice(
+        id: LoopID,
+        variation: SoundVariation,
+        humanized: HumanizedParams = .identity,
+        categoryGain: Float = 1.0,
+        fadeInSeconds: Float
+    ) {
+        guard let engine = engine, engine.isRunning else { return }
+
+        // Stop existing voice for this ID without fade (replaced immediately)
+        if loopVoices[id] != nil {
+            stopLoopVoice(id: id, fadeOutSeconds: 0)
+        }
+
+        let voice = Voice(
+            variation: variation,
+            humanized: humanized,
+            categoryGainMultiplier: categoryGain,
+            sampleRate: sampleRate,
+            initialGain: 0,
+            targetGain: 1.0,
+            globalLowpassCutoffHz: AppConstants.Audio.Water.globalLowpassCutoffHz,
+            rampInSeconds: fadeInSeconds
+        )
+
+        let format = AVAudioFormat(standardFormatWithSampleRate: Double(sampleRate), channels: 1)!
+        let sourceNode = AVAudioSourceNode { _, _, frameCount, bufferList -> OSStatus in
+            let ablPointer = UnsafeMutableAudioBufferListPointer(bufferList)
+            let buf = ablPointer[0]
+            let frames = Int(frameCount)
+            guard let data = buf.mData?.assumingMemoryBound(to: Float.self) else { return noErr }
+            voice.render(into: data, frames: frames)
+            return noErr
+        }
+
+        engine.attach(sourceNode)
+        if let mixer = loopMixer {
+            engine.connect(sourceNode, to: mixer, format: format)
+        } else {
+            engine.connect(sourceNode, to: engine.mainMixerNode, format: format)
+        }
+
+        loopVoices[id] = (voice: voice, node: sourceNode)
+    }
+
+    /// Update the target gain of a running loop voice.
+    func updateLoopVoice(id: LoopID, targetGain: Float, rampSeconds: Float = 0.05) {
+        guard let entry = loopVoices[id] else { return }
+        entry.voice.setTargetGain(targetGain, rampSeconds: rampSeconds)
+    }
+
+    /// Stop a running loop voice with a fade-out, then detach its node.
+    func stopLoopVoice(id: LoopID, fadeOutSeconds: Float) {
+        guard let entry = loopVoices[id] else { return }
+
+        if fadeOutSeconds <= 0 {
+            // Immediate stop
+            entry.voice.finished = true
+            if let engine = engine {
+                engine.detach(entry.node)
+            }
+            loopVoices.removeValue(forKey: id)
+        } else {
+            entry.voice.beginStop(fadeOutSeconds: fadeOutSeconds)
+            // Schedule cleanup after fade completes
+            DispatchQueue.main.asyncAfter(deadline: .now() + Double(fadeOutSeconds) + 0.05) { [weak self, weak engine] in
+                guard let engine = engine else { return }
+                // Only detach if it's still the same voice (not replaced in the meantime)
+                if let current = self?.loopVoices[id], current.voice === entry.voice {
+                    engine.detach(entry.node)
+                    self?.loopVoices.removeValue(forKey: id)
+                }
+            }
+        }
+    }
+
+    /// Whether a loop voice with the given ID is currently running.
+    func isLoopVoiceActive(_ id: LoopID) -> Bool {
+        loopVoices[id] != nil
+    }
+
+    /// Stop all Voice-based loop voices.
+    func stopAllLoopVoices(fadeOutSeconds: Float) {
+        let ids = Array(loopVoices.keys)
+        for id in ids {
+            stopLoopVoice(id: id, fadeOutSeconds: fadeOutSeconds)
         }
     }
 }

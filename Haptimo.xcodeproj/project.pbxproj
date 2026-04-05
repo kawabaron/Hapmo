@@ -60,6 +60,12 @@
 		A10000000000000000000033 /* Preview Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000033 /* Preview Assets.xcassets */; };
 		A10000000000000000000034 /* CoreHaptics.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = B10000000000000000000034 /* CoreHaptics.framework */; };
 		A10000000000000000000035 /* AVFoundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = B10000000000000000000035 /* AVFoundation.framework */; };
+		A10000000000000000000040 /* SoundCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000040 /* SoundCatalog.swift */; };
+		A10000000000000000000041 /* SoundVariationSelector.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000041 /* SoundVariationSelector.swift */; };
+		A10000000000000000000042 /* SoundHumanizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000042 /* SoundHumanizer.swift */; };
+		A10000000000000000000043 /* AudioEnvelope.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000043 /* AudioEnvelope.swift */; };
+		A10000000000000000000044 /* Voice.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000044 /* Voice.swift */; };
+		A10000000000000000000045 /* WaterLayerMixer.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000045 /* WaterLayerMixer.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -118,6 +124,12 @@
 		B10000000000000000000035 /* AVFoundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AVFoundation.framework; path = System/Library/Frameworks/AVFoundation.framework; sourceTree = SDKROOT; };
 		B10000000000000000000036 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		B10000000000000000000037 /* Haptimo.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Haptimo.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		B10000000000000000000040 /* SoundCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoundCatalog.swift; sourceTree = "<group>"; };
+		B10000000000000000000041 /* SoundVariationSelector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoundVariationSelector.swift; sourceTree = "<group>"; };
+		B10000000000000000000042 /* SoundHumanizer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoundHumanizer.swift; sourceTree = "<group>"; };
+		B10000000000000000000043 /* AudioEnvelope.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioEnvelope.swift; sourceTree = "<group>"; };
+		B10000000000000000000044 /* Voice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Voice.swift; sourceTree = "<group>"; };
+		B10000000000000000000045 /* WaterLayerMixer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WaterLayerMixer.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -286,6 +298,12 @@
 				B10000000000000000000026 /* SoundAsset.swift */,
 				B10000000000000000000027 /* SoundPlayer.swift */,
 				B10000000000000000000028 /* SoundRouting.swift */,
+				B10000000000000000000040 /* SoundCatalog.swift */,
+				B10000000000000000000041 /* SoundVariationSelector.swift */,
+				B10000000000000000000042 /* SoundHumanizer.swift */,
+				B10000000000000000000043 /* AudioEnvelope.swift */,
+				B10000000000000000000044 /* Voice.swift */,
+				B10000000000000000000045 /* WaterLayerMixer.swift */,
 			);
 			path = Audio;
 			sourceTree = "<group>";
@@ -458,6 +476,12 @@
 				A1000000000000000000002F /* CGFloat+Extensions.swift in Sources */,
 				A10000000000000000000030 /* Color+Theme.swift in Sources */,
 				A10000000000000000000031 /* View+Extensions.swift in Sources */,
+				A10000000000000000000040 /* SoundCatalog.swift in Sources */,
+				A10000000000000000000041 /* SoundVariationSelector.swift in Sources */,
+				A10000000000000000000042 /* SoundHumanizer.swift in Sources */,
+				A10000000000000000000043 /* AudioEnvelope.swift in Sources */,
+				A10000000000000000000044 /* Voice.swift in Sources */,
+				A10000000000000000000045 /* WaterLayerMixer.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

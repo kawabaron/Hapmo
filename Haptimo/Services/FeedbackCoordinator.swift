@@ -37,8 +37,12 @@ final class FeedbackCoordinator: ObservableObject {
             )
         }
 
-        if settings.soundEnabled, let asset = SoundRouting.oneShotAsset(for: mode, phase: .tap) {
-            audioService.playOneShot(asset)
+        if settings.soundEnabled {
+            if mode == .water {
+                audioService.playWaterTap()
+            } else if let asset = SoundRouting.oneShotAsset(for: mode, phase: .tap) {
+                audioService.playOneShot(asset)
+            }
         }
 
         let effect = EffectFactory.create(for: mode, phase: .tap, at: location)
@@ -58,8 +62,12 @@ final class FeedbackCoordinator: ObservableObject {
             )
         }
 
-        if settings.soundEnabled, let asset = SoundRouting.loopAsset(for: mode, phase: .longPressBegan) {
-            audioService.startLoop(asset)
+        if settings.soundEnabled {
+            if mode == .water {
+                audioService.startWaterHold()
+            } else if let asset = SoundRouting.loopAsset(for: mode, phase: .longPressBegan) {
+                audioService.startLoop(asset)
+            }
         }
 
         let effect = EffectFactory.create(for: mode, phase: .longPressBegan, at: location)
@@ -82,7 +90,12 @@ final class FeedbackCoordinator: ObservableObject {
 
     func handleLongPressEnded(mode: InteractionMode, settings: SettingsStore) {
         hapticService.stopContinuous()
-        audioService.stopLoop(fadeOut: true)
+
+        if mode == .water {
+            audioService.stopWaterHold()
+        } else {
+            audioService.stopLoop(fadeOut: true)
+        }
 
         if mode == .bubble {
             if settings.hapticsEnabled {
@@ -115,8 +128,11 @@ final class FeedbackCoordinator: ObservableObject {
             }
 
             if settings.soundEnabled {
-                if let asset = SoundRouting.loopAsset(for: mode, phase: .dragChanged) {
-                    let speed = sqrt(velocity.width * velocity.width + velocity.height * velocity.height)
+                let speed = sqrt(velocity.width * velocity.width + velocity.height * velocity.height)
+
+                if mode == .water {
+                    self.audioService.updateWaterSwipe(speed: Float(speed))
+                } else if let asset = SoundRouting.loopAsset(for: mode, phase: .dragChanged) {
                     let normalizedSpeed = min(Float(speed) / 1000.0, 1.0)
                     let vol = AppConstants.Audio.loopVolume * (0.5 + 0.5 * normalizedSpeed)
                     self.audioService.startLoop(asset)
@@ -131,7 +147,12 @@ final class FeedbackCoordinator: ObservableObject {
 
     func handleDragEnded(mode: InteractionMode) {
         hapticService.stopContinuous()
-        audioService.stopLoop(fadeOut: true)
+
+        if mode == .water {
+            audioService.stopWaterSwipe()
+        } else {
+            audioService.stopLoop(fadeOut: true)
+        }
     }
 
     // MARK: - Stop
